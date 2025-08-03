@@ -1,0 +1,3 @@
+[submodule "MeadowSharedCode"]
+	path = MeadowSharedCode
+	url = nicked-github:niacdoial/Rain-Meadow-Shared-Code

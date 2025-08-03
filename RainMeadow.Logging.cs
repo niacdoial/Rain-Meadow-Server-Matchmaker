@@ -1,0 +1,99 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.CompilerServices;
+//using Newtonsoft.Json;
+using RainMeadow.Shared;
+
+namespace RainMeadow.ServerHost {
+    public class InvalidProgrammerException : InvalidOperationException
+    {
+        public InvalidProgrammerException(string message) : base(message + " you goof") { }
+    }
+
+    public partial class RainMeadow
+    {
+
+        class SharedCodeLoggingHook {
+            public SharedCodeLoggingHook() {
+                SharedCodeLogger.ErrorInner += (data, file, method) => {
+                    RainMeadow.Error(data, file, method);
+                };
+                SharedCodeLogger.DebugInner += (data, file, method) => {
+                    RainMeadow.Debug(data, file, method);
+                };
+                SharedCodeLogger.DebugMeInner += (file, method) => {
+                    RainMeadow.DebugMe(file, method);
+                };
+            }
+
+        }
+        private static SharedCodeLoggingHook _hook;
+
+        static Stopwatch stopwatch = Stopwatch.StartNew();
+
+        private static string TrimCaller(string callerFile) {
+            string cFile = callerFile.Substring(Math.Max(
+                callerFile.LastIndexOf(Path.DirectorySeparatorChar),
+                callerFile.LastIndexOf(Path.AltDirectorySeparatorChar)
+            ) + 1);
+            return cFile.Substring(0, cFile.LastIndexOf('.'));
+        }
+        private static string LogTime() {
+            return Convert.ToUInt64(stopwatch.Elapsed.TotalMilliseconds).ToString();
+        }
+        private static string LogDOT() { return DateTime.Now.ToUniversalTime().TimeOfDay.ToString().Substring(0, 8); }
+        public static void Debug(object data, [CallerFilePath] string callerFile = "", [CallerMemberName] string callerName = "")
+        {
+            LogInfo($"{LogDOT()}|{LogTime()}|{TrimCaller(callerFile)}.{callerName}:{data}");
+        }
+        public static void DebugMe([CallerFilePath] string callerFile = "", [CallerMemberName] string callerName = "")
+        {
+            LogInfo($"{LogDOT()}|{LogTime()}|{TrimCaller(callerFile)}.{callerName}");
+        }
+        public static void Error(object data, [CallerFilePath] string callerFile = "", [CallerMemberName] string callerName = "")
+        {
+            LogError($"{LogDOT()}|{LogTime()}|{TrimCaller(callerFile)}.{callerName}:{data}");
+        }
+
+        public static void LogInfo(string msg) {
+            Console.WriteLine("INFO : " + msg);
+        }
+        public static void LogError(string msg) {
+            Console.WriteLine("ERROR: " + msg);
+        }
+
+        // [Conditional("TRACING")]
+        // public static void Stacktrace()
+        // {
+        //     var stacktrace = Environment.StackTrace;
+        //     stacktrace = stacktrace.Substring(stacktrace.IndexOf('\n') + 1);
+        //     stacktrace = stacktrace.Substring(stacktrace.IndexOf('\n'));
+        //     LogInfo(stacktrace);
+        // }
+
+        // [Conditional("TRACING")]
+        // public static void Dump(object data, [CallerFilePath] string callerFile = "", [CallerMemberName] string callerName = "")
+        // {
+        //     var dump = JsonConvert.SerializeObject(data, Formatting.Indented, new JsonSerializerSettings
+        //     {
+        //         ContractResolver = ShallowJsonDump.customResolver,
+        //         Converters = new List<JsonConverter>() { new ShallowJsonDump() }
+
+        //     });
+        //     LogInfo($"{LogDOT()}|{LogTime()}|{TrimCaller(callerFile)}.{callerName}:{dump}");
+        // }
+
+        // // tracing stays on for one net-frame after pressing L
+        // public static bool tracing;
+        // // this better captures the caller member info for delegates/lambdas at the cost of using the stackframe
+        // [Conditional("TRACING")]
+        // public static void Trace(object data, [CallerFilePath] string callerFile = "")
+        // {
+        //     if (tracing) {
+        //         LogInfo($"{LogDOT()}|{LogTime()}|{TrimCaller(callerFile)}.{new StackFrame(1, false).GetMethod()}:{data}");
+        //     }
+        // }
+    }
+}
